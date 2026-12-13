@@ -1,0 +1,36 @@
+# Learning from noisy human labels (CIFAR-10N)
+
+My submission for the Computer Vision bootcamp of Inter-IIT Tech Meet 15.0. The task: train a ResNet-18 from
+scratch on CIFAR-10 images whose training labels come from human annotators (CIFAR-10N "worst" labels, about
+40% wrong), then find the mislabeled images and train models that stay accurate despite them.
+
+Rules followed: the given ResNet-18 only, no pretrained weights or external data, at most 60 epochs and two
+networks per method, model choice made on noisy validation labels only.
+
+## Results (validation set, noisy labels unless stated)
+
+| Task | What | Result |
+|---|---|---|
+| 1 | Noise rate of the training labels | 40.2% |
+| 1 | Plain cross-entropy on noisy labels / on clean labels (reference) | 0.505 / 0.587 |
+| 2 | Early stopping at the start of memorisation (epoch 41) | 0.553 |
+| 3 | Finding wrong labels from per-sample loss over the last 10 epochs | AUROC 0.903 |
+| 4 | Robust training: GCE (q = 0.7) and filter-then-retrain tie, label smoothing lower | 0.563 |
+| 5 | Same comparison with synthetic symmetric noise: CE vs GCE | 0.447 vs 0.529 |
+
+`report.md` answers the five questions in the brief, and `results.json` holds every number.
+
+## Layout
+
+```
+model.py       the ResNet-18 every team had to use (given by the organisers)
+code/          training and analysis scripts (run_all.py runs tasks 1-5 in order)
+predictions/   per-image predictions and noise scores for every task
+results.json   all metrics
+report.md      written answers
+```
+
+`code/README.md` explains the environment and how to reproduce each task.
+
+The data (CIFAR-10 images with the CIFAR-10N human labels, as `.npy` arrays plus `labels.csv`) came with the
+bootcamp kit and is not included; place it in `data/` at the repository root.
