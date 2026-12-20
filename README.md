@@ -13,10 +13,13 @@ networks per method, model choice made on noisy validation labels only.
 |---|---|---|
 | 1 | Noise rate of the training labels | 40.2% |
 | 1 | Plain cross-entropy on noisy labels / on clean labels (reference) | 0.505 / 0.587 |
-| 2 | Early stopping at the start of memorisation (epoch 41) | 0.553 |
+| 2 | Early stopping at the best noisy-validation epoch (41, just before memorisation starts at 43) | 0.553 |
 | 3 | Finding wrong labels from per-sample loss over the last 10 epochs | AUROC 0.903 |
 | 4 | Robust training: GCE (q = 0.7) and filter-then-retrain tie, label smoothing lower | 0.563 |
 | 5 | Same comparison with synthetic symmetric noise: CE vs GCE | 0.447 vs 0.529 |
+
+Each number is one run with one seed, and the early-stopping epoch was picked on the same validation labels, so small
+differences between methods should not be over-read.
 
 `report.md` answers the five questions in the brief, and `results.json` holds every number.
 
@@ -25,6 +28,7 @@ networks per method, model choice made on noisy validation labels only.
 ```
 model.py       the ResNet-18 every team had to use (given by the organisers)
 code/          training and analysis scripts (run_all.py runs tasks 1-5 in order)
+tests/         losses, batching and metrics, and checks that the saved predictions match results.json (`pytest`)
 predictions/   per-image predictions and noise scores for every task
 results.json   all metrics
 report.md      written answers

@@ -59,7 +59,7 @@ def load_labels():
     idx, noisy, synth, clean = [], [], [], []
     with open(os.path.join(DATA_DIR, "labels.csv"), newline="", encoding="utf-8-sig") as f:
         r = csv.reader(f)
-        header = next(r)
+        next(r)  # header
         for row in r:
             idx.append(int(row[0]))
             noisy.append(int(row[1]))
@@ -93,7 +93,7 @@ def load_classes():
 # new process that must reload the entire PyTorch library from scratch (no
 # fork/copy-on-write); under this pipeline's long-running, many-sequential-
 # training-runs workload that repeatedly caused Windows shared-memory and
-# out-of-memory crashes (see DECISIONS.md). Vectorizing augmentation over the
+# out-of-memory crashes. Vectorizing augmentation over the
 # whole batch at once is both simpler and faster than per-sample Dataset
 # items, and sidesteps the multiprocessing failure mode entirely.
 _MEAN_T = torch.tensor(CIFAR_MEAN).view(1, 3, 1, 1)

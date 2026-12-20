@@ -1,6 +1,6 @@
 """Generic training/evaluation engine shared by all task scripts.
 
-Design notes (see ../DECISIONS.md):
+Design notes:
 - All image arrays stay in memory as numpy uint8. Batches are built directly
   via common.make_batch()/iter_batches() with vectorized tensor ops -- no
   torch Dataset/DataLoader, no multiprocessing. (An earlier version used a
@@ -29,7 +29,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from common import (CKPT_DIR, LOG_DIR, PRED_DIR, build_model, get_device, iter_batches,
+from common import (CKPT_DIR, LOG_DIR, build_model, get_device, iter_batches,
                      load_arrays, load_classes, load_idx_file, load_labels, make_batch, make_loss,
                      set_seed)
 
@@ -175,7 +175,6 @@ def run_training(ctx: Context, cfg: RunConfig):
                 w.writerow(header)
                 w.writerows(body)
 
-    per_sample_loss_hist = []
     if not os.path.exists(metrics_path):
         with open(metrics_path, "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow(
