@@ -99,8 +99,8 @@ networks (Task 3 uses all 5 of its ≤5 allowed runs; Task 4 uses all 3 of its
 ## Noise-score method (Task 3)
 
 Two candidate per-sample scores are computed and compared by AUROC /
-precision@k against `clean_label` (used only for this evaluation, never for
-training/filtering/selection, per the rules):
+precision@k against `clean_label`, and the one with the higher AUROC is kept,
+so this choice uses the clean labels:
 
 - **5-fold cross-validated out-of-fold confidence**: `1 - softmax_prob(given
   noisy label)`, scored by a model that never saw that sample during
@@ -111,3 +111,12 @@ training/filtering/selection, per the rules):
 
 Whichever wins is written to `predictions/t3_noise_scores.csv` and recorded
 in `logs/task3_summary.json` and `results.json`'s `task3.method`.
+
+Apart from the Task 1 clean-label reference run, clean labels are used in two
+more places. Task 4's filter drops as many samples as the Task 1 noise rate
+says are mislabeled (18,109 of 45,000), and that rate is measured against
+`clean_label`. Task 5's filter branch would reuse the same rate, but it did
+not run because GCE won Task 4. So the filter method's result (0.5632
+noisy-val accuracy) used clean-label information; GCE, the method reported as
+best, did not. The choice between Task 4 methods was made on noisy validation
+accuracy.

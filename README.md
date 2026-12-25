@@ -5,7 +5,9 @@ scratch on CIFAR-10 images whose training labels come from human annotators (CIF
 40% wrong), then find the mislabeled images and train models that stay accurate despite them.
 
 Rules followed: the given ResNet-18 only, no pretrained weights or external data, at most 60 epochs and two
-networks per method, model choice made on noisy validation labels only.
+networks per method, and model choice made on noisy validation labels. The clean labels did pick the Task 3
+noise score and set how many images the Task 4 filter drops, so the filter result used clean-label information;
+GCE, the method reported as best, did not (see `code/README.md`).
 
 ## Results (validation set, noisy labels unless stated)
 
