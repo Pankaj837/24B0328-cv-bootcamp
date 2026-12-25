@@ -96,6 +96,47 @@ def test_a_tiny_run_finishes_and_is_cached(tmp_path, monkeypatch):
     assert len(first["final_test_preds"]) == 5 and engine.run_training(ctx, cfg) == first
 
 
+@pytest.mark.parametrize("old_checkpoint", [False, True])
+def test_a_resumed_run_keeps_the_learning_rate_schedule(tmp_path, monkeypatch, old_checkpoint):
+    monkeypatch.setattr(engine, "CKPT_DIR", str(tmp_path / "ck"))
+    monkeypatch.setattr(engine, "LOG_DIR", str(tmp_path / "log"))
+    monkeypatch.setattr(engine, "build_model", lambda device, seed=None: torch.nn.Sequential(torch.nn.Flatten(), torch.nn.Linear(3072, 10)))
+    rng = np.random.RandomState(0)
+    y = rng.randint(0, 10, 40)
+    ctx = engine.Context(rng.randint(0, 256, (40, 32, 32, 3), dtype=np.uint8), rng.randint(0, 256, (5, 32, 32, 3), dtype=np.uint8),
+                         {"clean": y, "noisy": y, "synthetic": y}, np.arange(30), np.arange(30, 40), list("abcdefghij"),
+                         torch.device("cpu"))
+
+    orders, lrs, real_batches, real_save = [], {}, engine.iter_batches, torch.save
+
+    def batches(indices, batch_size, shuffle=False):
+        out = list(real_batches(indices, batch_size, shuffle=shuffle))
+        if shuffle:
+            orders.append(np.concatenate(out))
+        yield from out
+
+    class Crash(Exception):
+        pass
+
+    def save(obj, path):
+        run = os.path.basename(os.path.dirname(path))
+        if old_checkpoint:
+            obj.pop("scheduler", None)  # checkpoints written before the scheduler was saved
+        lrs.setdefault(run, []).append(obj["optimizer"]["param_groups"][0]["lr"])
+        real_save(obj, path)
+        if run == "resumed" and obj["epoch"] == 2:
+            raise Crash
+
+    monkeypatch.setattr(engine, "iter_batches", batches)
+    monkeypatch.setattr(torch, "save", save)
+    engine.run_training(ctx, engine.RunConfig("full", "noisy", ctx.train_idx, epochs=6))
+    with pytest.raises(Crash):
+        engine.run_training(ctx, engine.RunConfig("resumed", "noisy", ctx.train_idx, epochs=6))
+    engine.run_training(ctx, engine.RunConfig("resumed", "noisy", ctx.train_idx, epochs=6))
+    assert lrs["resumed"] == lrs["full"]
+    assert not np.array_equal(orders[9], orders[6])  # epoch 3 after the resume does not replay epoch 0's order
+
+
 # ---------------------------------------------------------------- committed results
 def test_task2_results_follow_from_the_saved_curves():
     rows = [{k: float(v) for k, v in r.items()} for r in _rows("t2_dynamics.csv")]
