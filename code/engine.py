@@ -11,9 +11,9 @@ Design notes:
   over the whole batch at once sidesteps this failure mode entirely while
   still being fast.)
 - Checkpointing is resumable: each run writes checkpoints/<run_name>/latest.pt
-  every epoch (model+optimizer+epoch) and a DONE marker when finished, so a
-  re-invocation of the same config just returns the cached result instead of
-  re-training.
+  every epoch (model+optimizer+scheduler+epoch) and a DONE marker when
+  finished, so a re-invocation of the same config just returns the cached
+  result instead of re-training.
 - Optimizer/schedule/augmentation are fixed across every run per the problem's
   rules ("keep them identical ... unless the change is the method being
   tested"): SGD+momentum+nesterov, weight_decay, cosine LR, batch 128,
@@ -157,9 +157,17 @@ def run_training(ctx: Context, cfg: RunConfig):
         model.load_state_dict(ck["model"])
         optimizer.load_state_dict(ck["optimizer"])
         scaler.load_state_dict(ck["scaler"])
-        for _ in range(ck["epoch"] + 1):
-            scheduler.step()
         start_epoch = ck["epoch"] + 1
+        if "scheduler" in ck:
+            scheduler.load_state_dict(ck["scheduler"])
+        else:
+            # older checkpoints have no scheduler state; the optimizer state
+            # already holds the learning rate for start_epoch, so only the
+            # scheduler's epoch counter needs to be put back
+            scheduler.last_epoch = start_epoch
+        # a different seed per resume point, so the resumed epochs don't
+        # replay the shuffling order of epochs 0, 1, 2, ...
+        set_seed(cfg.seed + start_epoch)
         print(f"[{cfg.run_name}] resuming from epoch {start_epoch}")
 
         # The checkpoint is only written after metrics.csv/caches are appended
@@ -249,7 +257,8 @@ def run_training(ctx: Context, cfg: RunConfig):
             np.save(per_epoch_loss_path, np.array(loss_hist_cache, dtype=np.float32))
 
         torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                    "scaler": scaler.state_dict(), "epoch": epoch}, latest_ckpt)
+                    "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(),
+                    "epoch": epoch}, latest_ckpt)
 
     synthetic_arr = ctx.labels["synthetic"]
     final_val_acc_noisy = _eval_accuracy(model, ctx.train_images, noisy_arr, ctx.val_idx, device)
