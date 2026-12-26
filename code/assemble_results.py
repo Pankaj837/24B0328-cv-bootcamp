@@ -13,7 +13,7 @@ from common import LOG_DIR, ROOT
 from engine import BATCH_SIZE
 
 SEED = 0
-NAME = "24b0328@iitb.ac.in"
+NAME = "Pankaj Gurjar"
 ROLL_NO = "24b0328"
 
 
