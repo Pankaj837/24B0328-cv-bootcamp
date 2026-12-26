@@ -23,7 +23,10 @@ GCE, the method reported as best, did not (see `code/README.md`).
 Each number is one run with one seed, and the early-stopping epoch was picked on the same validation labels, so small
 differences between methods should not be over-read.
 
-`report.md` answers the five questions in the brief, and `results.json` holds every number.
+`report.md` answers the five questions in the brief. `results.json` holds the Task 1, 2, 4 and 5 numbers above. Other numbers
+in `report.md`, such as the Task 1 confusion counts, the Task 3 AUROC and precision (and the 2-fold vs 5-fold comparison)
+and the Task 4 accuracies on clean labels, were read from the training runs' output (`logs/` and the console, not
+committed), so they cannot be checked from this repository.
 
 ## Layout
 
@@ -32,7 +35,7 @@ model.py       the ResNet-18 every team had to use (given by the organisers)
 code/          training and analysis scripts (run_all.py runs tasks 1-5 in order)
 tests/         losses, batching and metrics, and checks that the saved predictions match results.json (`pytest`)
 predictions/   per-image predictions and noise scores for every task
-results.json   all metrics
+results.json   the main metrics (see above)
 report.md      written answers
 ```
 
