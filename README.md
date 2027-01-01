@@ -15,13 +15,24 @@ GCE, the method reported as best, did not (see `code/README.md`).
 |---|---|---|
 | 1 | Noise rate of the training labels | 40.2% |
 | 1 | Plain cross-entropy on noisy labels / on clean labels (reference) | 0.505 / 0.587 |
-| 2 | Early stopping at the best noisy-validation epoch (41, just before memorisation starts at 43) | 0.553 |
+| 2 | Early stopping at the best noisy-validation epoch (41; memorisation starts around epochs 38 to 47, see below) | 0.553 |
 | 3 | Finding wrong labels from per-sample loss over the last 10 epochs | AUROC 0.903 |
-| 4 | Robust training: GCE (q = 0.7) and filter-then-retrain tie, label smoothing lower | 0.563 |
+| 4 | Robust training: GCE (q = 0.7) and filter-then-retrain tie, label smoothing lower; early stopping (Task 2) gets 0.553 | 0.563 |
 | 5 | Same comparison with synthetic symmetric noise: CE vs GCE | 0.447 vs 0.529 |
 
 Each number is one run with one seed, and the early-stopping epoch was picked on the same validation labels, so small
-differences between methods should not be over-read.
+differences between methods should not be over-read. Runs are also not bit-for-bit repeatable (cuDNN autotuning and
+mixed precision), so the exact GCE/filter tie would not recur on a rerun.
+
+**What a later review changed in the reading of these numbers:**
+- *Early stopping is the baseline to beat, not final-epoch CE.* Plain CE stopped at its best epoch gets 0.553 on noisy and
+  0.797 on clean validation labels. GCE gets 0.563 and 0.803: about the same, within one seed's noise. Only filtering
+  (0.818 on clean labels, with clean-label help) is clearly better.
+- *The memorisation epoch depends on a setting chosen by hand.* The detector's slope threshold (0.01 per epoch) gives
+  epoch 43; 0.005 gives 38, 0.015 gives 45 and 0.02 gives 47. Accuracy on the mislabelled training images is already
+  rising before 43 (0.144 at epoch 30, 0.201 at 39), so the early-stop epoch (41) is around the start of memorisation,
+  not clearly before it.
+- *Task 5's two accuracies are not on the same scale* (see report.md, Q5).
 
 `report.md` answers the five questions in the brief. `results.json` holds the Task 1, 2, 4 and 5 numbers above. Other numbers
 in `report.md`, such as the Task 1 confusion counts, the Task 3 AUROC and precision (and the 2-fold vs 5-fold comparison)
