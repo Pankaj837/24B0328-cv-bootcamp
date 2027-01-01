@@ -179,6 +179,11 @@ def auroc(scores, pos_mask):
     return roc_auc_score(pos_mask.astype(int), scores)
 
 
+def least_suspicious(scores, n_keep):
+    """Positions of the n_keep lowest noise scores (the samples the filter keeps)."""
+    return np.argsort(scores, kind="stable")[:n_keep]
+
+
 def precision_at_k(scores, pos_mask, k):
     order = np.argsort(-scores)
     topk = order[:k]

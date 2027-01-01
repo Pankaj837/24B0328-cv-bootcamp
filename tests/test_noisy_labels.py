@@ -164,3 +164,36 @@ def test_the_best_method_is_the_highest_score():
     task4 = _results()["task4"]
     scores = {m["name"]: m["val_acc_noisy_labels"] for m in task4["methods"]}
     assert scores[task4["best_method"]] == max(scores.values())
+
+
+# ---------------------------------------------------------------- added in the round 8 review
+def test_precision_at_k_takes_the_highest_scores():
+    scores, wrong = np.array([0.9, 0.8, 0.1, 0.2]), np.array([True, True, False, False])
+    assert common.precision_at_k(scores, wrong, 2) == 1.0      # ascending order would give 0
+
+
+def test_the_filter_keeps_the_least_suspicious_samples():
+    scores = np.array([0.7, 0.1, 0.9, 0.3, 0.5])
+    assert sorted(common.least_suspicious(scores, 3).tolist()) == [1, 3, 4]
+
+
+def test_memorisation_is_the_start_of_a_sustained_rise():
+    flat, rise = [0.15] * 20, [0.15 + 0.03 * i for i in range(1, 15)]
+    rows = [{"train_acc_mislabeled": v} for v in flat + rise]
+    assert identify_memorization_epoch(rows) in (19, 20)
+    assert identify_memorization_epoch(rows, slope_thresh=0.05) != identify_memorization_epoch(rows)
+
+
+def test_the_readme_gives_the_memorisation_range_the_detector_finds():
+    rows = [{k: float(v) for k, v in r.items()} for r in _rows("t2_dynamics.csv")]
+    found = [identify_memorization_epoch(rows, slope_thresh=t) for t in (0.005, 0.01, 0.015, 0.02)]
+    assert found == [38, 43, 45, 47]
+    text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    assert "epochs 38 to 47" in text
+
+
+def test_early_stopped_cross_entropy_is_in_the_comparison():
+    rows = [{k: float(v) for k, v in r.items()} for r in _rows("t2_dynamics.csv")]
+    best = max(rows, key=lambda r: r["val_acc_noisy"])
+    text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    assert f"{best['val_acc_noisy']:.3f} on noisy and\n  {best['val_acc_clean']:.3f}" in text

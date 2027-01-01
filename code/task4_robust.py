@@ -18,7 +18,7 @@ import os
 
 import numpy as np
 
-from common import LOG_DIR, PRED_DIR
+from common import LOG_DIR, PRED_DIR, least_suspicious
 from engine import RunConfig, build_context, run_training, write_preds_csv
 
 EPOCHS = 60
@@ -46,8 +46,7 @@ def main():
     # --- method 2: filter by Task3 score, then retrain CE
     keep_frac = 1.0 - noise_rate
     n_keep = int(round(keep_frac * len(ctx.train_idx)))
-    order = np.argsort(scores)  # ascending: lowest suspicion first
-    keep_positions = order[:n_keep]
+    keep_positions = least_suspicious(scores, n_keep)
     filtered_indices = ctx.train_idx[keep_positions]
 
     # run_name tagged with the Task3 method so a different winning signal
